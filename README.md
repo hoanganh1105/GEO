@@ -13,6 +13,10 @@ This repository provides the official PyTorch implementation of our paper:
 
 ## 📌 Overview
 
+<p align="center">
+  <img src="model.png" alt="GEO Architecture Diagram" width="800"/>
+</p>
+
 **GEO** is a novel framework for detecting **Out-of-Distribution (OOD)** nodes in graph-structured data.  
 It integrates:
 
