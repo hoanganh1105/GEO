@@ -98,24 +98,10 @@ python main.py \
 | `--beta`     | Hyperparameter for one-class loss weight         |
 | `--lamda`    | Hyperparameter for energy regularization weight  |
 
----
 
-## 📖 Citation (Anonymous)
-
-```bibtex
-@article{anonymous2024geo,
-  title={Conceptual Relationship Between Classical Machine Learning and Graph Neural Networks in Out-of-Distribution Detection: A Comprehensive Survey},
-  author={Anonymous Authors},
-  journal={Under Review},
-  year={2026}
-}
 ```
 
----
 
-## 🙏 Acknowledgements
-
-This work utilizes the evaluation pipeline and baseline implementations provided by the GNNSafe repository. We thank the authors for their contribution to the community.
 
 ---
 
