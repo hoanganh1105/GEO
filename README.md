@@ -1,13 +1,13 @@
 # GEO: Graph Energy-based Out-of-Distribution Detection
 
-[![Status](https://img.shields.io/badge/Status-Accepted-blue)]()  
+[![Status](https://img.shields.io/badge/Status-Under--Review-orange)]()  
 [![Python](https://img.shields.io/badge/Python-3.8+-green.svg)]()  
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-red.svg)]()
 
-This repository provides the official PyTorch implementation of our paper:
+This repository provides the official PyTorch implementation of the paper:
 
-> **"Your Full Paper Title Here"**  
-> *Accepted at [Conference/Journal Name]*
+> **"Conceptual Relationship Between Classical Machine Learning and Graph Neural Networks in Out-of-Distribution Detection: A Comprehensive Survey"**  
+> *Under Review at IEEE Access*
 
 ---
 
@@ -17,56 +17,38 @@ This repository provides the official PyTorch implementation of our paper:
   <img src="model.png" alt="GEO Architecture Diagram" width="800"/>
 </p>
 
-**GEO** is a novel framework for detecting **Out-of-Distribution (OOD)** nodes in graph-structured data.  
-It integrates:
+**GEO** (Graph Energy-based OOD Detection) is a novel framework for detecting **In-Distribution (ID)** and **Out-of-Distribution (OOD)** nodes in graph-structured data. It bridges classical machine learning concepts with modern Graph Neural Networks by integrating:
 
-- Graph Neural Networks (GNNs)  
-- Energy-based scoring  
-- One-class classification constraints  
-
-to achieve robust and consistent OOD detection performance across multiple scenarios.
+- **Energy-based scoring** for density estimation.
+- **One-class classification constraints** (hypersphere learning) to tighten ID boundaries.
+- **Energy Belief Propagation** to leverage graph topology.
 
 ---
 
 ## 🧩 Implementation & Reproducibility
 
-To ensure a **fair and controlled comparison** with existing baselines, GEO is implemented as a **structural extension** of a strong backbone model.
+To ensure a **fair and controlled comparison** with existing baselines, GEO is implemented as a structural extension of a GNN backbone.
 
-In this codebase:
+- **Proposed Components**:
+  - `--use_reg`: Energy Regularization Loss.
+  - `--use_occ`: One-Class Constraint (OCC).
+  - `--use_prop`: Energy Belief Propagation.
 
-- GEO variants are executed using:
-  ```
-  --method gnnsafe
-  ```
-
-- Combined with our proposed components:
-  - `--use_reg` → Energy Regularization  
-  - `--use_occ` → One-Class Constraint  
-  - `--use_prop` → Energy Belief Propagation  
-
-This design ensures:
-- Shared components (data loading, message passing, architecture) remain identical  
-- Performance improvements come **purely from our proposed contributions**
+Performance improvements observed in our experiments come **purely from these proposed contributions**, as all other factors (data splits, model architecture, training protocols) remain identical to the baselines.
 
 ---
 
 ## ⚙️ Environment Setup
 
-Tested with:
-- Python ≥ 3.8  
-- PyTorch ≥ 2.0  
+Tested with Python 3.9 and PyTorch 2.0+. We recommend using **Conda**:
 
-We recommend using **Conda**:
-
-```
+```bash
 # Create environment
 conda create -n geo_env python=3.9
 conda activate geo_env
 
-# Install PyTorch (adjust CUDA if needed)
-conda install pytorch torchvision torchaudio pytorch-cuda=11.8 -c pytorch -c nvidia
-
-# Install PyG
+# Install PyTorch (adjust CUDA version accordingly)
+pip install torch torchvision torchaudio
 pip install torch_geometric
 
 # Other dependencies
@@ -75,94 +57,50 @@ pip install ogb pandas scikit-learn numpy scipy
 
 ---
 
-## 📂 Datasets
+## 📂 Datasets & Reproducibility
 
-We evaluate GEO on four benchmark datasets under multiple OOD settings:
+We evaluate GEO on four benchmark datasets: **Cora, Amazon-Photo, Coauthor-CS, and ogbn-arxiv**.
 
-- **Cora**  
-- **Amazon-Photo**  
-- **Coauthor-CS**  
-- **ogbn-arxiv**
+To reproduce the results shown in Table 2 of the paper, we provide a comprehensive script:
 
-### OOD Protocols:
-- Structure perturbation  
-- Feature interpolation  
-- Label leave-out  
-- Temporal shift  
+```bash
+# Give execution permission
+chmod +x run.sh
 
-> 📌 Datasets are automatically downloaded via PyTorch Geometric and OGB APIs on first run.
+# Run all main experiments
+./run.sh
+```
 
 ---
 
-## 🚀 Usage
+## 🚀 Individual Usage Example
 
-### 1. Run Individual Experiments
+Full GEO configuration (Energy + OCC + Propagation) on **ogbn-arxiv (Temporal Shift)**:
 
-Example: Full GEO (Energy + OCC + Propagation) on Cora (Feature OOD)
-
-```
+```bash
 python main.py \
-  --dataset cora \
-  --ood_type feature \
+  --dataset arxiv \
   --method gnnsafe \
   --use_bn \
   --use_prop \
   --use_reg \
   --use_occ \
-  --beta 0.1
+  --beta 0.1 \
+  --lamda 0.01
 ```
 
 ---
 
 ## 🔑 Key Arguments
 
-| Argument | Description |
-|----------|------------|
-| `--method gnnsafe` | Backbone framework |
-| `--use_reg` | Enable Energy Regularization loss |
-| `--use_occ` | Enable One-Class Classification loss |
-| `--use_prop` | Enable Energy Belief Propagation |
-| `--beta` | Weight for one-class loss |
+| Argument     | Description                                      |
+|--------------|--------------------------------------------------|
+| `--method`   | Framework backbone                               |
+| `--use_reg`  | Enable energy regularization loss                |
+| `--use_occ`  | Enable one-class classification loss             |
+| `--use_prop` | Enable energy belief propagation                 |
+| `--beta`     | Hyperparameter for one-class loss weight         |
+| `--lamda`    | Hyperparameter for energy regularization weight  |
 
----
 
-## 📖 Citation
 
-If you find this work useful, please cite:
-
-```
-@article{your_lastname2024geo,
-  title={Your Full Paper Title Here},
-  author={First Author and Second Author and Third Author},
-  journal={Name of the Journal or Conference},
-  year={2024}
-}
-```
-
-> 📌 *Note: This citation will be updated upon official publication.*
-
----
-
-## 🙏 Acknowledgements
-
-This work builds upon the evaluation framework of **GNNSafe**.  
-We sincerely thank the original authors for making their code publicly available.
-
----
-
-## ⚠️ Notes
-
-Before releasing your code:
-
-- Remove unused or experimental directories (e.g., `GKDE&GPN`)  
-- Clean personal/debug files  
-- Verify reproducibility scripts  
-- Update citation once the paper is officially published  
-
----
-
-## 📬 Contact
-
-For questions or collaborations, please open an issue or contact the authors directly.
-
----
