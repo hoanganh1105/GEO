@@ -2,3 +2,19 @@ gnnsafe++ gcn
 OOD Test 1 Final AUROC: 89.95 OOD Test 1 Final AUPR: 81.26 OOD Test 1 Final FPR: 59.49
 IND Test Score: 76.10
 
+gnnsafe++ gcn
+OOD Test 1 Final AUROC: 38.88 OOD Test 1 Final AUPR: 24.44 OOD Test 1 Final FPR: 100.00
+IND Test Score: 70.10
+
+gnnsafe++ gcn
+OOD Test 1 Final AUROC: 38.89 OOD Test 1 Final AUPR: 24.46 OOD Test 1 Final FPR: 100.00
+IND Test Score: 70.20
+
+gnnsafe++ gcn
+OOD Test 1 Final AUROC: 84.13 OOD Test 1 Final AUPR: 66.26 OOD Test 1 Final FPR: 63.26
+IND Test Score: 70.10
+
+gnnsafe++ gcn
+OOD Test 1 Final AUROC: 84.09 OOD Test 1 Final AUPR: 66.15 OOD Test 1 Final FPR: 62.37
+IND Test Score: 70.30
+

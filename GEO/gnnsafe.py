@@ -7,26 +7,6 @@ from backbone import *
 import numpy as np
 from loss import loss_function
 
-
-
-class MLPFusion(nn.Module):
-    def __init__(self, hidden_dim=16):
-        super(MLPFusion, self).__init__()
-        self.mlp = nn.Sequential(
-            nn.Linear(3, hidden_dim),
-            nn.ReLU(),
-            nn.Linear(hidden_dim, 1),
-            nn.Sigmoid() 
-        )
-
-    def forward(self, l_nll, l_energy, l_one_class):
-        if l_nll.dim() == 1:
-            l_nll = l_nll.unsqueeze(1)
-            l_energy = l_energy.unsqueeze(1)
-            l_one_class = l_one_class.unsqueeze(1)
-        x = torch.cat([l_nll, l_energy, l_one_class], dim=-1)
-        return self.mlp(x)
-
 class GNNSafe(nn.Module):
     '''
     The model class of energy-based models for out-of-distribution detection
@@ -61,17 +41,15 @@ class GNNSafe(nn.Module):
             self.encoder = GATJK(d, args.hidden_channels, c, num_layers=args.num_layers, dropout=args.dropout)
         else:
             raise NotImplementedError
+        
         self.center = None 
         self.radius = nn.Parameter(torch.tensor(0.0))
-        self.fusion = MLPFusion(hidden_dim=16)
     
     def init_center(self, dataset_ind, device):
-        """Khởi tạo tâm c dựa trên giá trị trung bình của các node training"""
         x, edge_index = dataset_ind.x.to(device), dataset_ind.edge_index.to(device)
         with torch.no_grad():
-            # Dùng feature_list để lấy embeddings thay vì logits
             logits, out_features = self.encoder.feature_list(x, edge_index)
-            embeddings = out_features[-1] # Lấy đặc trưng ở lớp ẩn cuối cùng
+            embeddings = out_features[-1] 
             
             train_idx = dataset_ind.splits['train']
             self.center = torch.mean(embeddings[train_idx], dim=0)
@@ -105,61 +83,18 @@ class GNNSafe(nn.Module):
     def detect(self, dataset, node_idx, device, args):
         '''
         Return anomaly score for all input nodes.
-        By default, it returns the negative energy (or propagated energy).
-        If args.use_mlp_fusion is enabled, it utilizes the MLP-based late-fusion 
-        mechanism to combine L_NLL, L_energy, and L_one-class into a single scalar score.
+        It returns the negative energy (or propagated energy).
         '''
         x, edge_index = dataset.x.to(device), dataset.edge_index.to(device)
         
-        # =====================================================================
-        # OPTIONAL FEATURE: MLP-based Score Fusion (Enabled via args)
-        # =====================================================================
-        if hasattr(args, 'use_mlp_fusion') and args.use_mlp_fusion:
-            # 1. Forward pass to obtain both logits and latent embeddings
-            if hasattr(args, 'use_occ') and args.use_occ:
-                logits, out_features = self.encoder.feature_list(x, edge_index)
-                embeddings = out_features[-1]
-            else:
-                logits = self.encoder(x, edge_index)
-                embeddings = None
-                
-            # 2. Compute Negative Log-Likelihood (L_NLL)
-            # Since test labels are unavailable, we use the negative maximum log-probability as a proxy
-            log_probs = F.log_softmax(logits, dim=-1)
-            l_nll_node = -torch.max(log_probs, dim=-1)[0]
-            
-            # 3. Compute Energy-based Density (L_energy)
-            if args.dataset in ('proteins', 'ppi'): # for multi-label binary classification
-                logits_tmp = torch.stack([logits, torch.zeros_like(logits)], dim=2)
-                l_energy_node = - args.T * torch.logsumexp(logits_tmp / args.T, dim=-1).sum(dim=1)
-            else: # for single-label multi-class classification
-                l_energy_node = - args.T * torch.logsumexp(logits / args.T, dim=-1)
-                
-            if args.use_prop: # apply energy belief propagation
-                l_energy_node = self.propagation(l_energy_node, edge_index, args.K, args.alpha)
-                
-            # 4. Compute Spatial Geometric Distance (L_one-class)
-            # Calculated as the squared Euclidean distance to the hypersphere center
-            if embeddings is not None and getattr(self, 'center', None) is not None:
-                l_occ_node = torch.sum((embeddings - self.center)**2, dim=1)
-            else:
-                l_occ_node = torch.zeros_like(l_energy_node)
-                
-            # 5. Fuse the distinct scalar scores using the Multi-Layer Perceptron
-            anomaly_scores = self.fusion(l_nll_node, l_energy_node, l_occ_node)
-            return anomaly_scores[node_idx].squeeze()
-
-        # =====================================================================
-        # DEFAULT BEHAVIOR: Standard Energy/Propagation Score
-        # =====================================================================
         logits = self.encoder(x, edge_index)
-        if args.dataset in ('proteins', 'ppi'): # for multi-label binary classification
+        if args.dataset in ('proteins', 'ppi'):
             logits = torch.stack([logits, torch.zeros_like(logits)], dim=2)
             neg_energy = args.T * torch.logsumexp(logits / args.T, dim=-1).sum(dim=1)
-        else: # for single-label multi-class classification
+        else: 
             neg_energy = args.T * torch.logsumexp(logits / args.T, dim=-1)
             
-        if args.use_prop: # use energy belief propagation
+        if args.use_prop: 
             neg_energy = self.propagation(neg_energy, edge_index, args.K, args.alpha)
             
         return neg_energy[node_idx]
@@ -169,10 +104,6 @@ class GNNSafe(nn.Module):
         x_in, edge_index_in = dataset_ind.x.to(device), dataset_ind.edge_index.to(device)
         x_out, edge_index_out = dataset_ood.x.to(device), dataset_ood.edge_index.to(device)
 
-        # get predicted logits from gnn classifier
-        # logits_in = self.encoder(x_in, edge_index_in)
-        # logits_out = self.encoder(x_out, edge_index_out)
-        # LẤY THÊM EMBEDDINGS TỪ FEATURE_LIST
         if hasattr(args, 'use_occ') and args.use_occ:
             logits_in, out_features_in = self.encoder.feature_list(x_in, edge_index_in)
             embeddings_in = out_features_in[-1]
@@ -180,49 +111,45 @@ class GNNSafe(nn.Module):
         else:
             logits_in = self.encoder(x_in, edge_index_in)
             logits_out = self.encoder(x_out, edge_index_out)
+            
         train_in_idx, train_ood_idx = dataset_ind.splits['train'], dataset_ood.node_idx
 
-        # compute supervised training loss
         if args.dataset in ('proteins', 'ppi'):
             sup_loss = criterion(logits_in[train_in_idx], dataset_ind.y[train_in_idx].to(device).to(torch.float))
         else:
             pred_in = F.log_softmax(logits_in[train_in_idx], dim=1)
             sup_loss = criterion(pred_in, dataset_ind.y[train_in_idx].squeeze(1).to(device))
 
-        if args.use_reg: # if use energy regularization
-            if args.dataset in ('proteins', 'ppi'): # for multi-label binary classification
+        if args.use_reg: 
+            if args.dataset in ('proteins', 'ppi'): 
                 logits_in = torch.stack([logits_in, torch.zeros_like(logits_in)], dim=2)
                 logits_out = torch.stack([logits_out, torch.zeros_like(logits_out)], dim=2)
                 energy_in = - args.T * torch.logsumexp(logits_in / args.T, dim=-1).sum(dim=1)
                 energy_out = - args.T * torch.logsumexp(logits_out / args.T, dim=-1).sum(dim=1)
-            else: # for single-label multi-class classification
+            else: 
                 energy_in = - args.T * torch.logsumexp(logits_in / args.T, dim=-1)
                 energy_out = - args.T * torch.logsumexp(logits_out / args.T, dim=-1)
 
-            if args.use_prop: # use energy belief propagation
+            if args.use_prop: 
                 energy_in = self.propagation(energy_in, edge_index_in, args.K, args.alpha)[train_in_idx]
                 energy_out = self.propagation(energy_out, edge_index_out, args.K, args.alpha)[train_ood_idx]
             else:   
                 energy_in = energy_in[train_in_idx]
-                #energy_out = energy_out[train_in_idx]
                 energy_out = energy_out[train_ood_idx]
 
-            # truncate to have the same length
             if energy_in.shape[0] != energy_out.shape[0]:
                 min_n = min(energy_in.shape[0], energy_out.shape[0])
                 energy_in = energy_in[:min_n]
                 energy_out = energy_out[:min_n]
 
-            # compute regularization loss
             reg_loss = torch.mean(F.relu(energy_in - args.m_in) ** 2 + F.relu(args.m_out - energy_out) ** 2)
-
             loss = sup_loss + args.lamda * reg_loss
         else:
             loss = sup_loss
 
-        #One-Class Loss (L_one-class)
         if hasattr(args, 'use_occ') and args.use_occ:
             outputs_train = embeddings_in[train_in_idx]
             occ_loss, dist, scores = loss_function(args.nu, self.center, outputs_train, radius=self.radius)
             loss = loss + args.beta * occ_loss
+        
         return loss
