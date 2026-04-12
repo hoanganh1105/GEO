@@ -99,12 +99,4 @@ python main.py \
 | `--lamda`    | Hyperparameter for energy regularization weight  |
 
 
-```
 
-
-
----
-
-## 📬 Contact
-
-Please open an issue in this repository for any questions.
